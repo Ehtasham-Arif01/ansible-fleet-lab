@@ -20,6 +20,19 @@ The lab demonstrates the core ideas of configuration management:
 - **Scale-out**: add a server to the inventory, re-run, and the load balancer picks it up.
 - **Self-healing and drift correction**: break things by hand, then let Ansible put them back.
 
+## Screenshots
+
+Every page shows which server answered, its release, facts gathered by Ansible, and visit
+counters shared through Redis.
+
+| Load-balanced: served by `web1` (v1) | Load-balanced: served by `web2` (v1) |
+|:---:|:---:|
+| ![web1 on v1](docs/images/v1-web1.png) | ![web2 on v1](docs/images/v1-web2.png) |
+| **After the rolling update (v2)** | **Chaos: Redis stopped by hand** |
+| ![web2 on v2 after the rolling update](docs/images/v2-web2.png) | ![Database unreachable](docs/images/db-down.png) |
+
+A single run of `playbooks/site.yml` brings the database back: only the broken service reports `changed`.
+
 ## Architecture
 
 ```
