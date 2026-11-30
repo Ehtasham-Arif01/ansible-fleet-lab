@@ -1,0 +1,25 @@
+# Secrets live in vault.yml
+app_version: v1
+
+app_releases:
+  v1:
+    color: "#2563eb"
+    tagline: "First release - deployed by Ansible"
+  v2:
+    color: "#16a34a"
+    tagline: "v2 rolled out one server at a time - zero downtime"
+
+app_port: 5000
+app_workers: 2
+
+redis_port: 6379
+# first host of the databases group
+redis_host: "{{ hostvars[groups['databases'][0]]['ansible_host'] }}"
+redis_password: "{{ vault_redis_password }}"
+
+base_packages: [curl, htop, vim-tiny, jq, tree]
+
+# set to "" to skip the lab package cache
+apt_proxy: "http://172.30.10.2:3142"
+# seconds; lists are baked into the lab image
+apt_cache_valid_time: 2592000

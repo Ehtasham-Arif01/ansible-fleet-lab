@@ -1,0 +1,23 @@
+- name: 1. Base setup on every server
+  hosts: fleet
+  become: true
+  tags: [common]
+  roles: [common]
+
+- name: 2. Database tier
+  hosts: databases
+  become: true
+  tags: [db]
+  roles: [redis]
+
+- name: 3. Web tier
+  hosts: webservers
+  become: true
+  tags: [web]
+  roles: [webapp]
+
+- name: 4. Load balancer in front of the web tier
+  hosts: loadbalancers
+  become: true
+  tags: [lb]
+  roles: [loadbalancer]

@@ -1,0 +1,35 @@
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Remove nginx's default welcome site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Load balancer config, generated from the inventory
+  ansible.builtin.template:
+    src: fleet.conf.j2
+    dest: /etc/nginx/conf.d/fleet.conf
+    mode: "0644"
+  notify: Reload nginx
+
+- name: nginx runs and starts at boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Apply a changed config now
+  ansible.builtin.meta: flush_handlers
+
+- name: The site answers through the load balancer
+  ansible.builtin.uri:
+    url: http://127.0.0.1/health
+    status_code: 200
+  register: lb_health
+  until: lb_health.status == 200
+  retries: 10
+  delay: 2

@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Fleet demo web app ({{ app_version }})
+After=network-online.target
+
+[Service]
+User=fleetapp
+Group=fleetapp
+WorkingDirectory=/opt/fleetapp
+EnvironmentFile=/etc/fleetapp/app.env
+ExecStart=/usr/bin/gunicorn --workers {{ app_workers }} --bind 0.0.0.0:{{ app_port }} app:app
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

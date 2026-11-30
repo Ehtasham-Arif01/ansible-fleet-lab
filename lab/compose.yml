@@ -1,0 +1,62 @@
+# Lab servers, managed with ../lab.sh
+name: ansible-lab
+
+x-node: &node
+  image: ansible-lab-node:latest
+  privileged: true  # required for systemd
+  cgroup: host
+  tmpfs: [/run, /run/lock, /tmp]
+  volumes:
+    - /sys/fs/cgroup:/sys/fs/cgroup:rw
+  restart: unless-stopped
+
+services:
+  lb:
+    <<: *node
+    hostname: lb
+    container_name: lb
+    ports: ["8080:80"]
+    networks: { lab: { ipv4_address: 172.30.10.10 } }
+
+  web1:
+    <<: *node
+    hostname: web1
+    container_name: web1
+    networks: { lab: { ipv4_address: 172.30.10.11 } }
+
+  web2:
+    <<: *node
+    hostname: web2
+    container_name: web2
+    networks: { lab: { ipv4_address: 172.30.10.12 } }
+
+  db1:
+    <<: *node
+    hostname: db1
+    container_name: db1
+    networks: { lab: { ipv4_address: 172.30.10.20 } }
+
+  # spare server for ./lab.sh scale
+  web3:
+    <<: *node
+    hostname: web3
+    container_name: web3
+    profiles: [scale]
+    networks: { lab: { ipv4_address: 172.30.10.13 } }
+
+  aptcache:
+    build: ./aptcache
+    image: ansible-lab-aptcache:latest
+    container_name: aptcache
+    restart: unless-stopped
+    volumes: [aptcache:/var/cache/apt-cacher-ng]
+    networks: { lab: { ipv4_address: 172.30.10.2 } }
+
+networks:
+  lab:
+    name: ansible-lab
+    ipam:
+      config: [{ subnet: 172.30.10.0/24 }]
+
+volumes:
+  aptcache:

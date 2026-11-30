@@ -1,0 +1,5 @@
+- name: Restart fleetapp
+  ansible.builtin.systemd_service:
+    name: fleetapp
+    state: restarted
+    daemon_reload: true

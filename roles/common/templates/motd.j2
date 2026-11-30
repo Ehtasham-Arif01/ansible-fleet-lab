@@ -1,0 +1,10 @@
+
+  ==================================================================
+   {{ inventory_hostname | upper }}  ({{ ansible_host }})
+   Groups : {{ group_names | join(', ') }}
+   OS     : {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+
+   {{ ansible_managed }}
+   Manual changes WILL be overwritten on the next Ansible run.
+  ==================================================================
+

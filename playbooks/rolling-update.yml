@@ -1,0 +1,23 @@
+- name: Rolling update of the web tier, one server at a time
+  hosts: webservers
+  become: true
+  serial: 1
+  max_fail_percentage: 0
+
+  pre_tasks:
+    - name: Now updating
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} -> {{ app_version }}  (the other servers keep serving)"
+
+  roles: [webapp]
+
+  post_tasks:
+    - name: This server runs the new version
+      ansible.builtin.assert:
+        that: (app_health.content | from_json).version == app_version
+        success_msg: "{{ inventory_hostname }} is healthy on {{ app_version }}"
+        fail_msg: "{{ inventory_hostname }} did not come up on {{ app_version }} - rollout stopped"
+
+    - name: Pause so the audience can watch the change in the browser
+      ansible.builtin.pause:
+        seconds: "{{ rollout_pause | default(4) }}"

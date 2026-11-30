@@ -1,0 +1,33 @@
+- name: Install Redis
+  ansible.builtin.apt:
+    name: redis-server
+    state: present
+
+- name: Redis settings (listen on the network, require the password from the vault)
+  ansible.builtin.lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+  loop:
+    - { regexp: '^bind\s',           line: "bind 0.0.0.0" }
+    - { regexp: '^port\s',           line: "port {{ redis_port }}" }
+    - { regexp: '^protected-mode\s', line: "protected-mode yes" }
+    - { regexp: '^requirepass\s',    line: "requirepass {{ redis_password }}" }
+  loop_control:
+    label: "{{ item.line.split()[0] }}"
+  diff: false  # hides the password
+  notify: Restart redis
+
+- name: Redis runs and starts at boot
+  ansible.builtin.service:
+    name: redis-server
+    state: started
+    enabled: true
+
+- name: Apply a changed config now (not at the end of the play)
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until Redis accepts connections
+  ansible.builtin.wait_for:
+    port: "{{ redis_port }}"
+    timeout: 30

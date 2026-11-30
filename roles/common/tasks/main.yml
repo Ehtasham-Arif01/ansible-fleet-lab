@@ -1,0 +1,27 @@
+- name: Use the lab package cache for apt (fast + works offline)
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/01proxy
+    content: |
+      Acquire::http::Proxy "{{ apt_proxy }}";
+      Acquire::http::Timeout "20";
+      Acquire::Retries "3";
+      DPkg::Options { "--force-unsafe-io"; };
+    mode: "0644"
+  when: apt_proxy | length > 0
+
+- name: Refresh the package list if it is older than apt_cache_valid_time
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: "{{ apt_cache_valid_time }}"
+  changed_when: false
+
+- name: Install the base tools
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+
+- name: Login banner that tells admins this server is managed by Ansible
+  ansible.builtin.template:
+    src: motd.j2
+    dest: /etc/motd
+    mode: "0644"

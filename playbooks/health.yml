@@ -1,0 +1,55 @@
+- name: Every service on every server is running
+  hosts: fleet
+  become: true
+  gather_facts: false
+  vars:
+    expected:
+      loadbalancers: nginx.service
+      webservers: fleetapp.service
+      databases: redis-server.service
+  tasks:
+    - name: Read the service states
+      ansible.builtin.service_facts:
+
+    - name: The service of this server's group is running
+      ansible.builtin.assert:
+        that: ansible_facts.services[expected[item]].state == 'running'
+        success_msg: "{{ expected[item] }} is running"
+        fail_msg: "{{ expected[item] }} is NOT running on {{ inventory_hostname }}"
+        quiet: false
+      loop: "{{ group_names | select('in', expected) | list }}"
+
+    - name: Disk and memory
+      ansible.builtin.command: df -h --output=pcent /
+      register: disk
+      changed_when: false
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: "disk used {{ disk.stdout_lines[-1] | trim }}"
+
+- name: The app works end to end through the load balancer
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    requests: 12
+  tasks:
+    - name: Send {{ requests }} requests to http://localhost:8080
+      ansible.builtin.uri:
+        url: http://localhost:8080/api
+        return_content: true
+      register: hits
+      loop: "{{ range(requests) | list }}"
+      loop_control:
+        label: "request {{ item + 1 }}"
+
+    - name: Every web server answered and the database is reachable
+      ansible.builtin.assert:
+        that:
+          - served_by | length == groups['webservers'] | length
+          - hits.results | map(attribute='json.db_ok') | select | list | length == requests
+        success_msg: "load balanced over {{ served_by | sort | join(', ') }} - database OK"
+        fail_msg: "only {{ served_by | sort | join(', ') }} answered, expected {{ groups['webservers'] | join(', ') }}"
+      vars:
+        served_by: "{{ hits.results | map(attribute='json.server') | unique | list }}"
